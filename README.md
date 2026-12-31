@@ -57,18 +57,47 @@ python3 cto_benchmark.py 50000
 
 ---
 
-## Quick Start
+## Quick Start (Run in Seconds)
 
-### Prerequisites
-- Linux kernel with `io_uring` support (fallback to standard syscalls activates automatically when `RLIMIT_MEMLOCK` is restricted)
-- Rust toolchain (`rustc` / `cargo` 1.75+)
-- Python 3.8+ (optional, for running `cto_benchmark.py`)
-
-### Build & Test
+### Option 1: Docker Compose / Pre-built Image (No Compile)
 
 ```bash
-# Run library unit tests
-cargo test --lib
+curl -O https://raw.githubusercontent.com/developer-yasir/Velocity-MQ/main/docker-compose.yml
+docker compose up -d
+```
+
+Or run directly with `docker run`:
+
+```bash
+docker run -d --name velocitymq --privileged \
+  -p 9092:9092 -p 9093:9093 \
+  ghcr.io/developer-yasir/velocity-mq:latest
+```
+
+Verify health & Prometheus metrics:
+
+```bash
+curl -s http://localhost:9093/health
+curl -s http://localhost:9093/metrics | head -n 20
+```
+
+### Option 2: Pre-built Linux Binary (No Docker, No Rust Compile)
+
+```bash
+curl -fsSL https://github.com/developer-yasir/Velocity-MQ/releases/download/latest/velocity_mq-linux-x86_64.tar.gz | tar -xz
+CLUSTER_MODE=false REPLICATION_FACTOR=1 DATA_DIR=/tmp/vmq_data ./velocity_mq
+```
+
+### Option 3: Build & Test from Source
+
+* **Prerequisites:** Linux kernel (`io_uring` supported with automatic fallback when `RLIMIT_MEMLOCK` is restricted), Rust `1.75+`, Python 3.8+ (optional for `cto_benchmark.py`).
+
+```bash
+git clone https://github.com/developer-yasir/Velocity-MQ.git
+cd Velocity-MQ
+
+# Run all unit & integration tests
+cargo test -- --test-threads=1
 
 # Build release broker
 cargo build --release --bin velocity_mq
@@ -81,14 +110,8 @@ cargo build --release --bin velocity_mq
 | `DATA_DIR` | `./data` | Directory for WAL `.log` and `.index` segments |
 | `CLUSTER_MODE` | `false` | Enable Raft cluster configuration |
 | `REPLICATION_FACTOR` | `1` | Replication factor across broker nodes |
-| `PORT` / Kafka bind | `19092` | Broker TCP listener port |
+| `PORT` / Kafka bind | `19092` (`9092` in Docker) | Broker TCP listener port |
 | Prometheus Metrics | `:9093/metrics` | Live throughput, committed bytes, and latency gauges |
-
-### Docker
-
-```bash
-docker compose up --build
-```
 
 ---
 

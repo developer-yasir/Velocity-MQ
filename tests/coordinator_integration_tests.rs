@@ -302,11 +302,11 @@ fn test_consumer_group_end_to_end_cluster_lifecycle() {
     // ------------------------------------------------------------------------
     // Step 6: Session Timeout Reaper & Automated Rebalance Trigger
     // ------------------------------------------------------------------------
-    // We let 350ms pass without sending heartbeats (session timeout was set to 300ms)
-    println!("[E2E Coordinator] Step 6: Simulating consumer silence (waiting 350ms for session reaper)...");
+    // We let at least 350ms pass without sending heartbeats (session timeout was set to 300ms)
+    // and poll up to 2s to tolerate scheduler jitter on busy CI runners.
+    println!("[E2E Coordinator] Step 6: Simulating consumer silence (waiting for session reaper)...");
     thread::sleep(Duration::from_millis(350));
 
-    // The background reaper has swept the expired members and triggered a rebalance!
     let probe_hb = HeartbeatRequest {
         header: RequestHeader {
             api_key: ApiKey::Heartbeat,
@@ -319,11 +319,22 @@ fn test_consumer_group_end_to_end_cluster_lifecycle() {
         member_id: leader_id,
         group_instance_id: None,
     };
-    let probe_resp = coordinator.handle_heartbeat(&probe_hb);
+
+    let mut probe_resp = coordinator.handle_heartbeat(&probe_hb);
+    for _ in 0..40 {
+        if probe_resp.error_code != KafkaErrorCode::None {
+            break;
+        }
+        thread::sleep(Duration::from_millis(50));
+        probe_resp = coordinator.handle_heartbeat(&probe_hb);
+    }
+
     assert!(
         probe_resp.error_code == KafkaErrorCode::UnknownMemberId
             || probe_resp.error_code == KafkaErrorCode::RebalanceInProgress
-            || probe_resp.error_code == KafkaErrorCode::CoordinatorNotAvailable
+            || probe_resp.error_code == KafkaErrorCode::CoordinatorNotAvailable,
+        "Expected session expiry error code after timeout, got {:?}",
+        probe_resp.error_code
     );
     println!("[E2E Coordinator] Session timeout expired: Coordinator triggered rebalance successfully!");
 

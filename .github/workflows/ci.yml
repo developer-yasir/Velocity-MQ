@@ -6,12 +6,15 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: write
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -22,3 +25,20 @@ jobs:
         run: cargo test -- --test-threads=1
       - name: Build release binary
         run: cargo build --release --bin velocity_mq
+      - name: Package release binary
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          mkdir -p dist
+          strip target/release/velocity_mq
+          cp target/release/velocity_mq cto_benchmark.py dist/
+          tar -czf velocity_mq-linux-x86_64.tar.gz -C dist velocity_mq cto_benchmark.py
+          sha256sum velocity_mq-linux-x86_64.tar.gz > velocity_mq-linux-x86_64.tar.gz.sha256
+      - name: Publish rolling latest release
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Pre-built Binary (Linux x86_64)
+          files: |
+            velocity_mq-linux-x86_64.tar.gz
+            velocity_mq-linux-x86_64.tar.gz.sha256

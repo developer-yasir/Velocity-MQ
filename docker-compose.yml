@@ -1,9 +1,9 @@
 services:
   velocitymq:
+    image: ghcr.io/developer-yasir/velocity-mq:latest
     build:
       context: .
       dockerfile: Dockerfile
-    image: velocitymq:latest
     container_name: velocitymq-broker
     restart: unless-stopped
     privileged: true
