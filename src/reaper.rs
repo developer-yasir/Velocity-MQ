@@ -15,7 +15,7 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::Duration;
 
@@ -127,6 +127,7 @@ pub struct RetentionReaper {
     pub policy: RetentionPolicy,
     catalogs: DashMap<String, Arc<SegmentCatalog>>,
     running: Arc<AtomicBool>,
+    stop_signal: Arc<(Mutex<bool>, Condvar)>,
     total_reaped_segments: Arc<AtomicU64>,
     total_reaped_bytes: Arc<AtomicU64>,
     archived_segments: Arc<AtomicU64>,
@@ -170,11 +171,13 @@ impl RetentionReaper {
         };
 
         let running = Arc::new(AtomicBool::new(true));
+        let stop_signal = Arc::new((Mutex::new(false), Condvar::new()));
 
         let reaper = Arc::new(Self {
             policy: policy.clone(),
             catalogs: DashMap::new(),
             running: running.clone(),
+            stop_signal: stop_signal.clone(),
             total_reaped_segments: Arc::new(AtomicU64::new(0)),
             total_reaped_bytes: Arc::new(AtomicU64::new(0)),
             archived_segments: Arc::new(AtomicU64::new(0)),
@@ -193,8 +196,18 @@ impl RetentionReaper {
         let handle = thread::Builder::new()
             .name("velmq-wal-reaper".into())
             .spawn(move || {
-                while running.load(Ordering::Relaxed) {
-                    thread::sleep(check_interval);
+                let (lock, cvar) = &*stop_signal;
+                loop {
+                    let stopped = lock.lock().unwrap();
+                    if *stopped || !running.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let (guard, _) = cvar.wait_timeout(stopped, check_interval).unwrap();
+                    if *guard || !running.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    drop(guard);
+
                     if let Some(r) = r_weak.upgrade() {
                         let _ = r.sweep_once();
                     } else {
@@ -445,6 +458,13 @@ impl RetentionReaper {
     /// Stops the background reaper thread.
     pub fn shutdown(&self) {
         self.running.store(false, Ordering::Release);
+        {
+            let (lock, cvar) = &*self.stop_signal;
+            if let Ok(mut stopped) = lock.lock() {
+                *stopped = true;
+                cvar.notify_all();
+            }
+        }
         if let Some(h) = self.worker_handle.lock().unwrap().take() {
             let _ = h.join();
         }

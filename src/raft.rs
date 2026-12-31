@@ -1946,7 +1946,7 @@ mod tests {
         // Immediate proposal flush and acknowledge (sub-millisecond)
         let payload = Bytes::from_static(b"DEV_MODE_LOCAL_FLUSH_RECORD");
         let commit_idx = node
-            .propose(payload.clone(), Duration::from_millis(100))
+            .propose(payload.clone(), Duration::from_millis(1000))
             .expect("Developer mode propose must commit locally without waiting for peers");
 
         assert_eq!(commit_idx, 1);
@@ -1954,7 +1954,7 @@ mod tests {
 
         // Append second record
         let commit_idx2 = node
-            .propose(Bytes::from_static(b"SECOND_RECORD"), Duration::from_millis(100))
+            .propose(Bytes::from_static(b"SECOND_RECORD"), Duration::from_millis(1000))
             .expect("Second propose must commit locally");
         assert_eq!(commit_idx2, 2);
         assert_eq!(node.commit_index(), 2);

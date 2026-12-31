@@ -15,14 +15,26 @@ env:
 jobs:
   test:
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
-      - name: Build and run tests
-        run: cargo test -- --test-threads=1
+      - name: Run unit tests
+        run: cargo test --lib -- --test-threads=1
+      - name: Run integration tests
+        run: |
+          cargo test \
+            --test coordinator_integration_tests \
+            --test developer_mode_integration_tests \
+            --test integration_tests \
+            --test metrics_server_tests \
+            --test s3_tiered_storage_tests \
+            --test segment_reaper_integration_tests \
+            --test ultimate_compliance_test \
+            -- --test-threads=1
       - name: Build release binary
         run: cargo build --release --bin velocity_mq
       - name: Package release binary
