@@ -1291,11 +1291,16 @@ impl LogSegmentReader {
             return Ok(false);
         }
 
+        // O_DIRECT requires the destination pointer itself to be 4096-byte aligned.
+        // Reading directly at `buffer.as_mut_ptr().add(unread_len)` fails with EINVAL
+        // whenever `unread_len` is not page-aligned (e.g., record straddling a 256 KB boundary).
+        let mut aligned_read_buf = AlignedBuffer::new(to_read);
+
         unsafe {
             libc::lseek(self.fd, self.current_file_offset as libc::off_t, libc::SEEK_SET);
             let bytes_read = libc::read(
                 self.fd,
-                self.buffer.as_mut_ptr().add(unread_len) as *mut libc::c_void,
+                aligned_read_buf.as_mut_ptr() as *mut libc::c_void,
                 to_read as _,
             );
 
@@ -1303,8 +1308,15 @@ impl LogSegmentReader {
                 return Ok(false);
             }
 
+            let n = bytes_read as usize;
+            std::ptr::copy_nonoverlapping(
+                aligned_read_buf.as_ptr(),
+                self.buffer.as_mut_ptr().add(unread_len),
+                n,
+            );
+
             self.current_file_offset += bytes_read as u64;
-            self.buffer_valid_len += bytes_read as usize;
+            self.buffer_valid_len += n;
             self.buffer.set_len(self.buffer_valid_len);
         }
 

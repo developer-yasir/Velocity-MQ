@@ -22,7 +22,19 @@ use velocity_mq::metrics::{
 
 /// Helper function to perform a raw HTTP GET request and return (status_line, headers, body).
 fn http_get(addr: SocketAddr, path: &str) -> (String, Vec<String>, String) {
-    let mut stream = TcpStream::connect(addr).expect("Failed to connect to MetricsServer");
+    let mut stream = {
+        let mut attempts = 0;
+        loop {
+            match TcpStream::connect(addr) {
+                Ok(s) => break s,
+                Err(e) if attempts < 20 && e.kind() == std::io::ErrorKind::ConnectionRefused => {
+                    attempts += 1;
+                    thread::sleep(Duration::from_millis(15));
+                }
+                Err(e) => panic!("Failed to connect to MetricsServer: {e}"),
+            }
+        }
+    };
     stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
     stream.set_write_timeout(Some(Duration::from_secs(2))).unwrap();
 

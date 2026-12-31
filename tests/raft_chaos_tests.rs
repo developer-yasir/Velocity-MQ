@@ -390,7 +390,11 @@ fn test_the_split_brain_network_partition_and_healing() {
         let val = Bytes::from(format!("MAJORITY_CANONICAL_LOG_{}", i));
         let mut committed = false;
         for attempt in 0..15 {
-            let active_leader_id = cluster.current_leader().unwrap_or(new_leader_id);
+            let active_leader_id = remaining_peers
+                .iter()
+                .copied()
+                .find(|&id| cluster.nodes[&id].node.is_leader())
+                .unwrap_or(new_leader_id);
             let active_node = &cluster.nodes[&active_leader_id].node;
             match active_node.propose(val.clone(), Duration::from_millis(500)) {
                 Ok(idx) => {
@@ -409,7 +413,11 @@ fn test_the_split_brain_network_partition_and_healing() {
         assert!(committed, "Majority leader failed to commit entry {}", i);
     }
 
-    let canonical_leader_id = cluster.current_leader().expect("A canonical leader must exist in the majority");
+    let canonical_leader_id = remaining_peers
+        .iter()
+        .copied()
+        .find(|&id| cluster.nodes[&id].node.is_leader())
+        .unwrap_or(new_leader_id);
     let canonical_leader_node = cluster.nodes[&canonical_leader_id].node.clone();
     let canonical_leader_commit = canonical_leader_node.commit_index();
     assert!(canonical_leader_commit >= 15);

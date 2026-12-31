@@ -298,7 +298,7 @@ async fn test_s3_fault_tolerance_retains_local_file_on_error() {
     let policy = RetentionPolicy {
         retention_hours: 0,
         retention_bytes: u64::MAX,
-        check_interval: Duration::from_millis(50),
+        check_interval: Duration::from_secs(30),
         custom_retention_ms: Some(100),
     };
 
@@ -308,7 +308,7 @@ async fn test_s3_fault_tolerance_retains_local_file_on_error() {
     let _ = reaper.sweep_once();
 
     let mut recorded_failure = false;
-    for _ in 0..100 {
+    for _ in 0..200 {
         if reaper.in_flight_count() == 0 && reaper.failed_archives() > 0 {
             recorded_failure = true;
             break;

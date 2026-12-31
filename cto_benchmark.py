@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 VelocityMQ Enterprise CTO-Grade Benchmark Suite
-Authored by: Yasir Saleem <engyasirsaleem@gmail.com>
+Authored by: Yasir Saleem <engyasirkhan383@gmail.com>
 License: AGPL-3.0-only / Commercial
 
 Tests raw NVMe Write-Ahead Log ingestion, P50/P95/P99 microsecond tail latency,
@@ -216,7 +216,7 @@ def main():
     print("║    messages/sec by utilizing kernel-bypass io_uring, O_DIRECT zero-copy memory      ║")
     print("║    arenas, and eliminating Java Garbage Collection (GC) pauses completely.          ║")
     print("║                                                                                     ║")
-    print("║  Author / System Architect: Yasir Saleem <engyasirsaleem@gmail.com>                 ║")
+    print("║  Author / System Architect: Yasir Saleem <engyasirkhan383@gmail.com>                 ║")
     print("╚" + "═"*85 + "╝\n")
 
 if __name__ == '__main__':

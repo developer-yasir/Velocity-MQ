@@ -1,39 +1,5 @@
-================================================================================
-VELOCITYMQ DUAL LICENSING & COMMERCIAL USE NOTICE
-================================================================================
-
-Copyright (C) 2026 Yasir Saleem <engyasirsaleem@gmail.com>
-
-VelocityMQ is dual-licensed:
-
-1. OPEN-SOURCE LICENSE (GNU AGPLv3):
-   VelocityMQ is free and open-source software licensed under the terms of the
-   GNU Affero General Public License version 3 (AGPL-3.0) as published by the
-   Free Software Foundation.
-
-   Under the terms of the AGPLv3:
-   - If you modify VelocityMQ and run it over a network (including Cloud SaaS,
-     hosted services, or APIs), you MUST make the complete corresponding source
-     code of your modifications publicly available under the AGPLv3.
-   - Any software statically or dynamically linked with VelocityMQ is subject
-     to the copyleft requirements of the AGPLv3.
-
-2. COMMERCIAL / ENTERPRISE LICENSE:
-   If you or your company wish to:
-   - Use, distribute, or embed VelocityMQ in proprietary or closed-source products,
-   - Provide managed cloud messaging services without open-sourcing your backend infrastructure,
-   - Avoid copyleft reciprocal source code disclosure obligations,
-   - Receive dedicated commercial support, warranties, enterprise SLAs, or custom features,
-
-   You MUST obtain a Commercial Enterprise License.
-
-   To purchase or inquire about a Commercial License, please contact:
-   Author: Yasir Saleem
-   Email:  engyasirsaleem@gmail.com
-
-================================================================================
-GNU AFFERO GENERAL PUBLIC LICENSE
-Version 3, 19 November 2007
+                    GNU AFFERO GENERAL PUBLIC LICENSE
+                       Version 3, 19 November 2007
 
 Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
 Everyone is permitted to copy and distribute verbatim copies

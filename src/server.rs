@@ -290,13 +290,14 @@ mod platform {
 
     pub struct NetworkRing {
         ring: IoUring,
+        buffers_registered: bool,
     }
 
     impl NetworkRing {
         pub fn new(depth: u32, arena: &BufferArena) -> Result<Self, ServerError> {
             let ring = IoUring::new(depth).map_err(|e| ServerError::IoUringError(e.to_string()))?;
 
-            // Pre-register all arena slots using IORING_REGISTER_BUFFERS
+            // Pre-register all arena slots using IORING_REGISTER_BUFFERS when RLIMIT_MEMLOCK allows
             let num_slots = arena.total_slots();
             let mut iovecs = Vec::with_capacity(num_slots);
             for i in 0..num_slots {
@@ -306,13 +307,23 @@ mod platform {
                 });
             }
 
-            unsafe {
-                ring.submitter()
-                    .register_buffers(&iovecs)
-                    .map_err(|e| ServerError::IoUringError(format!("IORING_REGISTER_BUFFERS failed: {}", e)))?;
-            }
+            let buffers_registered = unsafe {
+                match ring.submitter().register_buffers(&iovecs) {
+                    Ok(()) => true,
+                    Err(e) if matches!(e.raw_os_error(), Some(libc::ENOMEM) | Some(libc::EPERM)) => false,
+                    Err(e) => {
+                        return Err(ServerError::IoUringError(format!(
+                            "IORING_REGISTER_BUFFERS failed: {}",
+                            e
+                        )));
+                    }
+                }
+            };
 
-            Ok(Self { ring })
+            Ok(Self {
+                ring,
+                buffers_registered,
+            })
         }
 
         #[allow(dead_code)]
@@ -335,9 +346,15 @@ mod platform {
             slot_idx: u16,
             token: u64,
         ) -> Result<(), ServerError> {
-            let entry = opcode::ReadFixed::new(Fd(socket_fd), buf_ptr, len, slot_idx)
-                .build()
-                .user_data(token);
+            let entry = if self.buffers_registered {
+                opcode::ReadFixed::new(Fd(socket_fd), buf_ptr, len, slot_idx)
+                    .build()
+                    .user_data(token)
+            } else {
+                opcode::Read::new(Fd(socket_fd), buf_ptr, len)
+                    .build()
+                    .user_data(token)
+            };
 
             unsafe {
                 self.ring.submission().push(&entry).map_err(|_| ServerError::RingFull)?;
@@ -353,9 +370,15 @@ mod platform {
             slot_idx: u16,
             token: u64,
         ) -> Result<(), ServerError> {
-            let entry = opcode::WriteFixed::new(Fd(socket_fd), buf_ptr, len, slot_idx)
-                .build()
-                .user_data(token);
+            let entry = if self.buffers_registered {
+                opcode::WriteFixed::new(Fd(socket_fd), buf_ptr, len, slot_idx)
+                    .build()
+                    .user_data(token)
+            } else {
+                opcode::Write::new(Fd(socket_fd), buf_ptr, len)
+                    .build()
+                    .user_data(token)
+            };
 
             unsafe {
                 self.ring.submission().push(&entry).map_err(|_| ServerError::RingFull)?;
