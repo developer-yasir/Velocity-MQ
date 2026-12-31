@@ -1,0 +1,18 @@
+# Velocity-MQ
+
+> Rust distributed message broker prototype and zero-copy WAL engine using 4 KB page-aligned `io_uring` + `O_DIRECT`, CRC32 verification, Kafka wire framing, Raft consensus modules, S3 retention reaping, and Prometheus metrics.
+
+- Homepage & Docs: https://developer-yasir.github.io/velocity-mq/
+- Repository: https://github.com/developer-yasir/Velocity-MQ
+- License: AGPL-3.0 (commercial licensing in COMMERCIAL.md)
+- Pre-built Linux x86_64 Binary: https://github.com/developer-yasir/Velocity-MQ/releases/download/latest/velocity_mq-linux-x86_64.tar.gz
+- Docker Image: `ghcr.io/developer-yasir/velocity-mq:latest`
+
+## Verified Live Benchmark (4-vCPU Linux 6.18.65, `cto_benchmark.py 50000`, `acks=-1`, single Python TCP client)
+- Messages Produced: 50,000 / 50,000 (100.0%) in 5.0929 s
+- Sequential Roundtrip Throughput: 9,817 msg/s (1.49 MB/s)
+- Latency: Min 26.5 us | Mean 85.3 us | P50 71.1 us | P90 123.3 us | P95 152.4 us | P99 227.0 us | Max 3,550.9 us
+- Process RSS Memory: 6,324 KB (~6.2 MB)
+
+## Contact
+- Author: Yasir Saleem (engyasirkhan383@gmail.com)

@@ -6,6 +6,7 @@ description = "Rust message broker prototype with Kafka wire protocol framing, s
 license = "AGPL-3.0-only"
 authors = ["Yasir Saleem <engyasirkhan383@gmail.com>"]
 repository = "https://github.com/developer-yasir/Velocity-MQ"
+homepage = "https://developer-yasir.github.io/velocity-mq/"
 readme = "README.md"
 keywords = ["kafka", "message-broker", "io-uring", "rust", "wal"]
 categories = ["network-programming", "asynchronous"]

@@ -6,6 +6,8 @@
 **A high-throughput, low-latency distributed message broker & WAL storage engine written in Rust.**  
 Built around page-aligned `io_uring` + `O_DIRECT` write-ahead log (WAL) segments, CRC32 record integrity, Raft consensus, Kafka binary wire-protocol framing, and Prometheus telemetry.
 
+**[Live Docs &amp; Benchmarks](https://developer-yasir.github.io/velocity-mq/)** · **[Releases](https://github.com/developer-yasir/Velocity-MQ/releases/tag/latest)** · **[Machine Summary (`llms.txt`)](llms.txt)**
+
 ---
 
 ## Architecture & Module Status
