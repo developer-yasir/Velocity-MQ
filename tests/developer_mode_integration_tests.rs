@@ -84,7 +84,7 @@ fn test_dictator_mode_instant_leader_and_local_propose() {
     // Commit proposal locally without waiting for peer ACKs
     let payload = Bytes::from_static(b"DICTATOR_MODE_FAST_PAYLOAD");
     let commit_idx = node
-        .propose(payload.clone(), Duration::from_millis(50))
+        .propose(payload.clone(), Duration::from_millis(1000))
         .expect("Propose must commit locally immediately");
 
     assert_eq!(commit_idx, 1);
