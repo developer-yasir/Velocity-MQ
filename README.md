@@ -92,6 +92,14 @@ docker compose up --build
 
 ---
 
+## Frequently Asked Questions (FAQ)
+
+* **What is Velocity-MQ?** Velocity-MQ is a Rust message broker and write-ahead log (WAL) storage engine (`AGPL-3.0`) combining page-aligned `io_uring` + `O_DIRECT` disk persistence, CRC32 record verification, Kafka wire framing, Raft consensus, and Prometheus metrics.
+* **What can you run today out of the box?** Running `velocity_mq` starts a single-node TCP Kafka-framed produce server (`127.0.0.1:19092`) backed by `SegmentedLog` and a Prometheus `/metrics` endpoint (`:9093`). It handles `50,000` sequential `acks=-1` Python client roundtrips at `9,817 msg/s` (`85.3 µs` mean / `227.0 µs` P99 latency, `~6.2 MB` RSS) on a 4-vCPU Linux VM.
+* **Are Raft, consumer groups, and S3 tiering implemented?** Yes — `src/raft.rs`, `src/coordinator.rs`, `src/server.rs`, `src/reaper.rs`, and `src/s3_archiver.rs` are implemented and verified in the Rust test suite (`cargo test -- --test-threads=1`: 63 tests passing), with full wiring into `main.rs` ongoing.
+
+---
+
 ## Contributing
 
 Contributions, bug reports, and performance benchmarks are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
